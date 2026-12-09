@@ -3,8 +3,26 @@ const express = require("express");
 const companyController = require("./company.controller");
 const authMiddleware = require("../../middleware/auth.middleware");
 const roleMiddleware = require("../../middleware/role.middleware");
+const {
+  companyAdminRateLimiter,
+  companySignupRateLimiter,
+} = require("../../middleware/rateLimit.middleware");
+const {
+  createCompanyAdminValidation,
+  registerCompanyValidation,
+  validate,
+} = require("../../validators/company.validator");
 
 const router = express.Router();
+
+// PUBLIC COMPANY REGISTRATION
+router.post(
+  "/register",
+  companySignupRateLimiter,
+  registerCompanyValidation,
+  validate,
+  companyController.registerCompany
+);
 
 // CREATE COMPANY - SUPER ADMIN ONLY
 router.post(
@@ -44,6 +62,17 @@ router.delete(
   authMiddleware,
   roleMiddleware("Super Admin"),
   companyController.deleteCompany
+);
+
+// CREATE COMPANY ADMIN - SUPER ADMIN ONLY
+router.post(
+  "/:id/admin",
+  companyAdminRateLimiter,
+  authMiddleware,
+  roleMiddleware("Super Admin"),
+  createCompanyAdminValidation,
+  validate,
+  companyController.createCompanyAdmin
 );
 
 module.exports = router;

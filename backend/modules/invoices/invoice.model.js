@@ -28,9 +28,9 @@ const createInvoice = async (
     throw error;
   }
 
-  // CHECK ORDER BELONGS TO SAME COMPANY
+  // CHECK ORDER BELONGS TO SAME COMPANY AND CUSTOMER
   const orderResult = await pool.query(
-    `SELECT id
+    `SELECT id, customer_id
      FROM orders
      WHERE id = $1
        AND company_id = $2`,
@@ -40,6 +40,14 @@ const createInvoice = async (
   if (orderResult.rows.length === 0) {
     const error = new Error(
       "Order does not belong to this company"
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (Number(orderResult.rows[0].customer_id) !== Number(customerId)) {
+    const error = new Error(
+      "Order does not belong to the selected customer"
     );
     error.statusCode = 400;
     throw error;
@@ -143,9 +151,9 @@ const updateInvoice = async (
     throw error;
   }
 
-  // CHECK ORDER BELONGS TO SAME COMPANY
+  // CHECK ORDER BELONGS TO SAME COMPANY AND CUSTOMER
   const orderResult = await pool.query(
-    `SELECT id
+    `SELECT id, customer_id
      FROM orders
      WHERE id = $1
        AND company_id = $2`,
@@ -155,6 +163,14 @@ const updateInvoice = async (
   if (orderResult.rows.length === 0) {
     const error = new Error(
       "Order does not belong to this company"
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (Number(orderResult.rows[0].customer_id) !== Number(customerId)) {
+    const error = new Error(
+      "Order does not belong to the selected customer"
     );
     error.statusCode = 400;
     throw error;

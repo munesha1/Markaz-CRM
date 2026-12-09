@@ -29,7 +29,6 @@ const createProduct = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to create product",
-      error: error.message,
     });
   }
 };
@@ -49,7 +48,6 @@ const getProducts = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get products",
-      error: error.message,
     });
   }
 };
@@ -79,7 +77,6 @@ const getProductById = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get product",
-      error: error.message,
     });
   }
 };
@@ -122,7 +119,6 @@ const updateProduct = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to update product",
-      error: error.message,
     });
   }
 };
@@ -153,7 +149,6 @@ const deleteProduct = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to delete product",
-      error: error.message,
     });
   }
 };

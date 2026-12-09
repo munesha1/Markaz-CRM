@@ -35,9 +35,9 @@ const createCalendarEvent = async (req, res) => {
   } catch (error) {
     console.error("CREATE CALENDAR EVENT ERROR:", error);
 
-    res.status(500).json({
-      message: "Failed to create calendar event",
-      error: error.message,
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to create calendar event" : error.message,
     });
   }
 };
@@ -57,7 +57,6 @@ const getCalendarEvents = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get calendar events",
-      error: error.message,
     });
   }
 };
@@ -87,7 +86,6 @@ const getCalendarEventById = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get calendar event",
-      error: error.message,
     });
   }
 };
@@ -136,9 +134,9 @@ const updateCalendarEvent = async (req, res) => {
   } catch (error) {
     console.error("UPDATE CALENDAR EVENT ERROR:", error);
 
-    res.status(500).json({
-      message: "Failed to update calendar event",
-      error: error.message,
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to update calendar event" : error.message,
     });
   }
 };
@@ -169,7 +167,6 @@ const deleteCalendarEvent = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to delete calendar event",
-      error: error.message,
     });
   }
 };

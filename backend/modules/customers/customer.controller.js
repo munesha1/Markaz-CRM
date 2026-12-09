@@ -29,9 +29,15 @@ const createCustomer = async (req, res) => {
   } catch (error) {
     console.error("CREATE CUSTOMER ERROR:", error);
 
-    res.status(500).json({
-      message: "Failed to create customer",
-      error: error.message,
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "A customer with this email already exists",
+      });
+    }
+
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to create customer" : error.message,
     });
   }
 };
@@ -51,7 +57,6 @@ const getCustomers = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get customers",
-      error: error.message,
     });
   }
 };
@@ -81,7 +86,6 @@ const getCustomerById = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get customer",
-      error: error.message,
     });
   }
 };
@@ -124,9 +128,15 @@ const updateCustomer = async (req, res) => {
   } catch (error) {
     console.error("UPDATE CUSTOMER ERROR:", error);
 
-    res.status(500).json({
-      message: "Failed to update customer",
-      error: error.message,
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "A customer with this email already exists",
+      });
+    }
+
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to update customer" : error.message,
     });
   }
 };
@@ -157,7 +167,6 @@ const deleteCustomer = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to delete customer",
-      error: error.message,
     });
   }
 };

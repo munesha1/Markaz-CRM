@@ -2,6 +2,7 @@ const express = require("express");
 
 const productController = require("./product.controller");
 const authMiddleware = require("../../middleware/auth.middleware");
+const roleMiddleware = require("../../middleware/role.middleware");
 
 const {
   productValidation,
@@ -14,6 +15,7 @@ const router = express.Router();
 router.post(
   "/",
   authMiddleware,
+  roleMiddleware("Admin", "Manager"),
   productValidation,
   validate,
   productController.createProduct
@@ -23,6 +25,7 @@ router.post(
 router.get(
   "/",
   authMiddleware,
+  roleMiddleware("Admin", "Manager", "Employee"),
   productController.getProducts
 );
 
@@ -30,6 +33,7 @@ router.get(
 router.get(
   "/:id",
   authMiddleware,
+  roleMiddleware("Admin", "Manager", "Employee"),
   productController.getProductById
 );
 
@@ -37,6 +41,7 @@ router.get(
 router.put(
   "/:id",
   authMiddleware,
+  roleMiddleware("Admin", "Manager"),
   productValidation,
   validate,
   productController.updateProduct
@@ -46,6 +51,7 @@ router.put(
 router.delete(
   "/:id",
   authMiddleware,
+  roleMiddleware("Admin"),
   productController.deleteProduct
 );
 

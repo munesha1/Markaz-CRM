@@ -1,4 +1,49 @@
 const companyModel = require("./company.model");
+const userModel = require("../users/user.model");
+
+const registerCompany = async (req, res) => {
+  try {
+    const {
+      companyName,
+      companyEmail,
+      adminName,
+      adminEmail,
+      password,
+    } = req.body;
+
+    const result = await companyModel.registerCompanyWithAdmin({
+      companyName,
+      companyEmail,
+      adminName,
+      adminEmail,
+      password,
+    });
+
+    return res.status(201).json({
+      message: "Company registered successfully",
+      company: result.company,
+      user: result.user,
+    });
+  } catch (error) {
+    console.error("REGISTER COMPANY ERROR:", error);
+
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "A company or user with this email already exists",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to register company",
+    });
+  }
+};
 
 const createCompany = async (req, res) => {
   try {
@@ -80,13 +125,25 @@ const updateCompany = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to update company",
-      error: error.message,
     });
   }
 };
 const deleteCompany = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (Number(id) === Number(req.user.companyId)) {
+      return res.status(400).json({
+        message: "Cannot delete the active Super Admin platform company",
+      });
+    }
+
+    const isSuperAdminCompany = await companyModel.hasSuperAdminUser(id);
+    if (isSuperAdminCompany) {
+      return res.status(400).json({
+        message: "Cannot delete a company assigned to a Super Admin account",
+      });
+    }
 
     const company = await companyModel.deleteCompany(id);
 
@@ -103,17 +160,66 @@ const deleteCompany = async (req, res) => {
   } catch (error) {
     console.error("DELETE COMPANY ERROR:", error);
 
+    if (error.code === "23503") {
+      return res.status(400).json({
+        message: "Cannot delete company with existing dependent records",
+      });
+    }
+
     res.status(500).json({
       message: "Failed to delete company",
-      error: error.message,
+    });
+  }
+};
+
+const createCompanyAdmin = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, email, password, status } = req.body;
+
+    const company = await companyModel.getCompanyById(id);
+
+    if (!company) {
+      return res.status(404).json({
+        message: "Company not found",
+      });
+    }
+
+    const user = await userModel.registerUser(
+      company.id,
+      null,
+      name.trim(),
+      String(email || "").trim().toLowerCase(),
+      password,
+      "Admin",
+      status || "Active"
+    );
+
+    return res.status(201).json({
+      message: "Company admin created successfully",
+      user,
+    });
+  } catch (error) {
+    console.error("CREATE COMPANY ADMIN ERROR:", error);
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "A user with this email already exists",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to create company admin",
     });
   }
 };
 
 module.exports = {
+  registerCompany,
   createCompany,
   getCompanies,
   getCompanyById,
   updateCompany,
   deleteCompany,
+  createCompanyAdmin,
 };

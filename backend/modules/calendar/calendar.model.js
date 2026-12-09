@@ -1,5 +1,35 @@
 const pool = require("../../config/database");
 
+const verifyEventParticipants = async (companyId, employeeId, customerId) => {
+  const employeeResult = await pool.query(
+    `SELECT id
+     FROM employees
+     WHERE id = $1
+       AND company_id = $2`,
+    [employeeId, companyId]
+  );
+
+  if (employeeResult.rows.length === 0) {
+    const error = new Error("Employee does not belong to this company");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const customerResult = await pool.query(
+    `SELECT id
+     FROM customers
+     WHERE id = $1
+       AND company_id = $2`,
+    [customerId, companyId]
+  );
+
+  if (customerResult.rows.length === 0) {
+    const error = new Error("Customer does not belong to this company");
+    error.statusCode = 400;
+    throw error;
+  }
+};
+
 // CREATE CALENDAR EVENT
 const createCalendarEvent = async (
   companyId,
@@ -12,6 +42,8 @@ const createCalendarEvent = async (
   eventType,
   status
 ) => {
+  await verifyEventParticipants(companyId, employeeId, customerId);
+
   const result = await pool.query(
     `INSERT INTO calendar_events
     (
@@ -82,6 +114,8 @@ const updateCalendarEvent = async (
   eventType,
   status
 ) => {
+  await verifyEventParticipants(companyId, employeeId, customerId);
+
   const result = await pool.query(
     `UPDATE calendar_events
      SET employee_id = $1,

@@ -33,8 +33,9 @@ const createTask = async (req, res) => {
   } catch (error) {
     console.error("CREATE TASK ERROR:", error);
 
-    res.status(error.statusCode || 500).json({
-      message: error.message || "Failed to create task",
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to create task" : error.message,
     });
   }
 };
@@ -54,7 +55,6 @@ const getTasks = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get tasks",
-      error: error.message,
     });
   }
 };
@@ -81,7 +81,6 @@ const getTaskById = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get task",
-      error: error.message,
     });
   }
 };
@@ -128,8 +127,9 @@ const updateTask = async (req, res) => {
   } catch (error) {
     console.error("UPDATE TASK ERROR:", error);
 
-    res.status(error.statusCode || 500).json({
-      message: error.message || "Failed to update task",
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to update task" : error.message,
     });
   }
 };
@@ -157,7 +157,6 @@ const deleteTask = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to delete task",
-      error: error.message,
     });
   }
 };
