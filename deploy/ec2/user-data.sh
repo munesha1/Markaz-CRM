@@ -5,7 +5,8 @@
 # SSM Parameter Store, creates the DB tables and starts the API with PM2.
 #
 # >>> EDIT THESE TWO LINES BEFORE LAUNCHING <<<
-REPO_URL="https://github.com/YOUR-GITHUB-USER/crm-saas-platform.git"
+REPO_URL="https://github.com/munesha1/Markaz-CRM.git"
+REPO_BRANCH="aws-deployment"
 AWS_REGION="us-east-1"
 
 set -euxo pipefail
@@ -20,10 +21,18 @@ curl -fsSL https://rpm.nodesource.com/setup_22.x | bash -
 dnf install -y nodejs
 npm install -g pm2
 
-# 2. Code
-git clone "$REPO_URL" "$APP_DIR"
+# 1 GB swap so the React build fits in a t3.micro's 1 GB of RAM
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=1024
+  chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  echo "/swapfile swap swap defaults 0 0" >> /etc/fstab
+fi
+
+# 2. Code: backend dependencies + React build (served by the Node server)
+git clone --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
 chown -R ec2-user:ec2-user "$APP_DIR"
 sudo -u ec2-user bash -c "cd $APP_DIR/backend && npm ci --omit=dev"
+sudo -u ec2-user bash -c "cd $APP_DIR/frontend && npm ci && npm run build"
 
 # 3. Config: SSM Parameter Store -> backend/.env (secrets never live in git)
 cp "$APP_DIR/deploy/ec2/load-env-from-ssm.sh" /usr/local/bin/crm-load-env

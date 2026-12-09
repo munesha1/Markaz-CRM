@@ -5,13 +5,13 @@
       "Sid": "ReadUploadedObjectMetadata",
       "Effect": "Allow",
       "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::FILES_BUCKET_NAME/companies/*"
+      "Resource": "arn:aws:s3:::crm-files-*/companies/*"
     },
     {
       "Sid": "PublishToAlertsTopic",
       "Effect": "Allow",
       "Action": "sns:Publish",
-      "Resource": "arn:aws:sns:REGION:ACCOUNT_ID:crm-alerts"
+      "Resource": "arn:aws:sns:*:*:crm-alerts"
     }
   ]
 }

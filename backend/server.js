@@ -9,6 +9,8 @@ try {
   process.exit(1);
 }
 
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -37,7 +39,14 @@ if (process.env.TRUST_PROXY) {
   }
 }
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      // The site may be served over plain HTTP from the EC2 public IP; don't force https sub-requests.
+      directives: { upgradeInsecureRequests: null },
+    },
+  })
+);
 app.use(cors(createCorsOptions()));
 app.use(express.json());
 
@@ -61,9 +70,6 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get("/", (req, res) => {
-  res.send("CRM SaaS Backend is running!");
-});
 
 const api = express.Router();
 
@@ -99,7 +105,30 @@ api.use("/files", fileRoutes);
 // In the cloud, CloudFront forwards https://<site>/api/* to EC2, so routes live under /api.
 // They are also kept at the root so local development keeps working unchanged.
 app.use("/api", api);
-app.use("/", api);
+
+// Production: if the React build exists, this server also hosts the website
+// (one EC2 instance serves both the site and the /api routes).
+const frontendDist = path.resolve(__dirname, "../frontend/dist");
+const serveFrontend =
+  process.env.NODE_ENV === "production" &&
+  fs.existsSync(path.join(frontendDist, "index.html"));
+
+if (serveFrontend) {
+  app.use(express.static(frontendDist, { index: false, maxAge: "1h" }));
+  // React Router deep links (/dashboard, /customers, ...) -> index.html
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api")) {
+      return next();
+    }
+    return res.sendFile(path.join(frontendDist, "index.html"));
+  });
+} else {
+  app.get("/", (req, res) => {
+    res.send("CRM SaaS Backend is running!");
+  });
+  // Local development: API also available without the /api prefix
+  app.use("/", api);
+}
 
 if (require.main === module) {
   app.listen(PORT, () => {
