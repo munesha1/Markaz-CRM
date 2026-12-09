@@ -2,6 +2,7 @@ const express = require("express");
 
 const taskController = require("./task.controller");
 const authMiddleware = require("../../middleware/auth.middleware");
+const roleMiddleware = require("../../middleware/role.middleware");
 
 const {
   taskValidation,
@@ -14,6 +15,7 @@ const router = express.Router();
 router.post(
   "/",
   authMiddleware,
+  roleMiddleware("Admin", "Manager", "Employee"),
   taskValidation,
   validate,
   taskController.createTask
@@ -23,6 +25,7 @@ router.post(
 router.get(
   "/",
   authMiddleware,
+  roleMiddleware("Admin", "Manager", "Employee"),
   taskController.getTasks
 );
 
@@ -30,6 +33,7 @@ router.get(
 router.get(
   "/:id",
   authMiddleware,
+  roleMiddleware("Admin", "Manager", "Employee"),
   taskController.getTaskById
 );
 
@@ -37,6 +41,7 @@ router.get(
 router.put(
   "/:id",
   authMiddleware,
+  roleMiddleware("Admin", "Manager", "Employee"),
   taskValidation,
   validate,
   taskController.updateTask
@@ -46,6 +51,7 @@ router.put(
 router.delete(
   "/:id",
   authMiddleware,
+  roleMiddleware("Admin", "Manager"),
   taskController.deleteTask
 );
 

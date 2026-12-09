@@ -2,6 +2,7 @@ const express = require("express");
 
 const employeeController = require("./employee.controller");
 const authMiddleware = require("../../middleware/auth.middleware");
+const roleMiddleware = require("../../middleware/role.middleware");
 
 const {
   employeeValidation,
@@ -14,6 +15,7 @@ const router = express.Router();
 router.post(
   "/",
   authMiddleware,
+  roleMiddleware("Admin", "Manager"),
   employeeValidation,
   validate,
   employeeController.createEmployee
@@ -23,6 +25,7 @@ router.post(
 router.get(
   "/",
   authMiddleware,
+  roleMiddleware("Admin", "Manager", "Employee"),
   employeeController.getEmployees
 );
 
@@ -30,6 +33,7 @@ router.get(
 router.get(
   "/:id",
   authMiddleware,
+  roleMiddleware("Admin", "Manager", "Employee"),
   employeeController.getEmployeeById
 );
 
@@ -37,6 +41,7 @@ router.get(
 router.put(
   "/:id",
   authMiddleware,
+  roleMiddleware("Admin", "Manager"),
   employeeValidation,
   validate,
   employeeController.updateEmployee
@@ -46,6 +51,7 @@ router.put(
 router.delete(
   "/:id",
   authMiddleware,
+  roleMiddleware("Admin"),
   employeeController.deleteEmployee
 );
 

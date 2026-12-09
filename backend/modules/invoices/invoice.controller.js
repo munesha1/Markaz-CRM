@@ -33,8 +33,15 @@ const createInvoice = async (req, res) => {
   } catch (error) {
     console.error("CREATE INVOICE ERROR:", error);
 
-    res.status(error.statusCode || 500).json({
-      message: error.message || "Failed to create invoice",
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "Invoice number already exists",
+      });
+    }
+
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to create invoice" : error.message,
     });
   }
 };
@@ -54,7 +61,6 @@ const getInvoices = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get invoices",
-      error: error.message,
     });
   }
 };
@@ -84,7 +90,6 @@ const getInvoiceById = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get invoice",
-      error: error.message,
     });
   }
 };
@@ -131,8 +136,15 @@ const updateInvoice = async (req, res) => {
   } catch (error) {
     console.error("UPDATE INVOICE ERROR:", error);
 
-    res.status(error.statusCode || 500).json({
-      message: error.message || "Failed to update invoice",
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "Invoice number already exists",
+      });
+    }
+
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to update invoice" : error.message,
     });
   }
 };
@@ -163,7 +175,6 @@ const deleteInvoice = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to delete invoice",
-      error: error.message,
     });
   }
 };

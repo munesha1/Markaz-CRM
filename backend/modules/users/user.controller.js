@@ -1,10 +1,12 @@
 const userModel = require("./user.model");
 
-// REGISTER USER
+const ALLOWED_REGISTER_ROLES = new Set(["Manager", "Employee"]);
+
+// REGISTER USER (ADMIN ONLY - SCOPED TO ADMIN'S COMPANY)
 const registerUser = async (req, res) => {
   try {
+    const companyId = req.user.companyId;
     const {
-      companyId,
       employeeId,
       name,
       email,
@@ -13,14 +15,22 @@ const registerUser = async (req, res) => {
       status,
     } = req.body;
 
+    const requestedRole = role ? String(role).trim() : "Employee";
+
+    if (!ALLOWED_REGISTER_ROLES.has(requestedRole)) {
+      return res.status(403).json({
+        message: "Only Manager or Employee roles can be assigned via this endpoint",
+      });
+    }
+
     const user = await userModel.registerUser(
       companyId,
-      employeeId,
-      name,
-      email,
+      employeeId ?? null,
+      name.trim(),
+      String(email || "").trim().toLowerCase(),
       password,
-      role,
-      status
+      requestedRole,
+      status || "Active"
     );
 
     res.status(201).json({
@@ -30,9 +40,26 @@ const registerUser = async (req, res) => {
   } catch (error) {
     console.error("REGISTER USER ERROR:", error);
 
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "A user with this email already exists",
+      });
+    }
+
+    if (error.code === "23503") {
+      return res.status(400).json({
+        message: "Invalid company or employee reference",
+      });
+    }
+
     res.status(500).json({
       message: "Failed to register user",
-      error: error.message,
     });
   }
 };
@@ -41,8 +68,9 @@ const registerUser = async (req, res) => {
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
+    const normalizedEmail = String(email || "").trim().toLowerCase();
 
-    const result = await userModel.loginUser(email, password);
+    const result = await userModel.loginUser(normalizedEmail, password);
 
     if (!result) {
       return res.status(401).json({
@@ -58,12 +86,44 @@ const loginUser = async (req, res) => {
   } catch (error) {
     console.error("LOGIN USER ERROR:", error);
 
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
     res.status(500).json({
       message: "Failed to login",
-      error: error.message,
     });
   }
 };
+
+// CHANGE PASSWORD - STRICTLY SCOPED TO AUTHENTICATED req.user.userId
+const changePassword = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const { currentPassword, newPassword } = req.body;
+
+    await userModel.changePassword(userId, currentPassword, newPassword);
+
+    return res.status(200).json({
+      message: "Password changed successfully. Please log in again.",
+    });
+  } catch (error) {
+    console.error("CHANGE PASSWORD ERROR:", error);
+
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to change password",
+    });
+  }
+};
+
 const getUsers = async (req, res) => {
   try {
     const companyId = req.user.companyId;
@@ -78,12 +138,12 @@ const getUsers = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get users",
-      error: error.message,
     });
   }
 };
 module.exports = {
   registerUser,
   loginUser,
+  changePassword,
   getUsers,
 };

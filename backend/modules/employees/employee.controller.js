@@ -37,9 +37,14 @@ const createEmployee = async (req, res) => {
   } catch (error) {
     console.error("CREATE EMPLOYEE ERROR:", error);
 
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "An employee with this email already exists",
+      });
+    }
+
     res.status(500).json({
       message: "Failed to create employee",
-      error: error.message,
     });
   }
 };
@@ -59,7 +64,6 @@ const getEmployees = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get employees",
-      error: error.message,
     });
   }
 };
@@ -89,7 +93,6 @@ const getEmployeeById = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get employee",
-      error: error.message,
     });
   }
 };
@@ -124,7 +127,8 @@ const updateEmployee = async (req, res) => {
       joiningDate,
       status,
       profileImage,
-      companyId
+      companyId,
+      req.user
     );
 
     if (!employee) {
@@ -140,9 +144,20 @@ const updateEmployee = async (req, res) => {
   } catch (error) {
     console.error("UPDATE EMPLOYEE ERROR:", error);
 
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "An employee with this email already exists",
+      });
+    }
+
     res.status(500).json({
       message: "Failed to update employee",
-      error: error.message,
     });
   }
 };
@@ -171,9 +186,14 @@ const deleteEmployee = async (req, res) => {
   } catch (error) {
     console.error("DELETE EMPLOYEE ERROR:", error);
 
+    if (error.code === "23503") {
+      return res.status(400).json({
+        message: "Cannot delete employee with linked user accounts or dependent records",
+      });
+    }
+
     res.status(500).json({
       message: "Failed to delete employee",
-      error: error.message,
     });
   }
 };

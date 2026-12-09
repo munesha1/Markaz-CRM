@@ -27,8 +27,9 @@ const createOrder = async (req, res) => {
   } catch (error) {
     console.error("CREATE ORDER ERROR:", error);
 
-    res.status(error.statusCode || 500).json({
-      message: error.message || "Failed to create order",
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to create order" : error.message,
     });
   }
 };
@@ -48,7 +49,6 @@ const getOrders = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get orders",
-      error: error.message,
     });
   }
 };
@@ -78,7 +78,6 @@ const getOrderById = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to get order",
-      error: error.message,
     });
   }
 };
@@ -119,8 +118,9 @@ const updateOrder = async (req, res) => {
   } catch (error) {
     console.error("UPDATE ORDER ERROR:", error);
 
-    res.status(error.statusCode || 500).json({
-      message: error.message || "Failed to update order",
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({
+      message: statusCode >= 500 ? "Failed to update order" : error.message,
     });
   }
 };
@@ -151,7 +151,6 @@ const deleteOrder = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to delete order",
-      error: error.message,
     });
   }
 };

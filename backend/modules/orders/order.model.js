@@ -134,7 +134,32 @@ const getOrderById = async (id, companyId) => {
     [id, companyId]
   );
 
-  return result.rows[0];
+  const order = result.rows[0];
+  if (!order) {
+    return null;
+  }
+
+  const itemsResult = await pool.query(
+    `SELECT
+       oi.product_id AS "productId",
+       oi.quantity,
+       oi.unit_price AS "unitPrice"
+     FROM order_items oi
+     INNER JOIN orders o ON o.id = oi.order_id
+     WHERE oi.order_id = $1
+       AND o.company_id = $2
+     ORDER BY oi.id ASC`,
+    [id, companyId]
+  );
+
+  return {
+    ...order,
+    items: itemsResult.rows.map((item) => ({
+      productId: Number(item.productId),
+      quantity: Number(item.quantity),
+      unitPrice: Number(item.unitPrice),
+    })),
+  };
 };
 
 // UPDATE ORDER OF COMPANY

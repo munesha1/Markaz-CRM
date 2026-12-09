@@ -1,5 +1,25 @@
 const pool = require("../../config/database");
 
+const verifyAssignedEmployee = async (assignedEmployeeId, companyId) => {
+  if (assignedEmployeeId === null || assignedEmployeeId === undefined || assignedEmployeeId === "") {
+    return;
+  }
+
+  const employeeResult = await pool.query(
+    `SELECT id
+     FROM employees
+     WHERE id = $1
+       AND company_id = $2`,
+    [assignedEmployeeId, companyId]
+  );
+
+  if (employeeResult.rows.length === 0) {
+    const error = new Error("Assigned employee does not belong to this company");
+    error.statusCode = 400;
+    throw error;
+  }
+};
+
 // CREATE CUSTOMER
 const createCustomer = async (
   firstName,
@@ -9,6 +29,8 @@ const createCustomer = async (
   companyId,
   assignedEmployeeId
 ) => {
+  await verifyAssignedEmployee(assignedEmployeeId, companyId);
+
   const result = await pool.query(
     `INSERT INTO customers
     (
@@ -70,6 +92,8 @@ const updateCustomer = async (
   companyId,
   assignedEmployeeId
 ) => {
+  await verifyAssignedEmployee(assignedEmployeeId, companyId);
+
   const result = await pool.query(
     `UPDATE customers
      SET first_name = $1,
